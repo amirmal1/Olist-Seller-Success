@@ -120,6 +120,8 @@ def health_group(score):
 
 health["group"] = health["score"].apply(health_group)
 print(health["group"].value_counts())
+group_counts = health["group"].value_counts().reset_index()
+print(group_counts)
 
 at_risk_count = (health["group"] == "At risk").sum()
 
@@ -163,14 +165,52 @@ fig_years = px.line(
     title="Sales per month:2017 and 2018",
     labels={"month_number": "Month", "price": "Sales (R$)", "year": "Year"},
 )
+
+fig_groups = px.bar(
+    group_counts,
+    x="group",
+    y="count",
+    color="group",
+    color_discrete_map={"Healthy": "green", "Watch": "orange", "At risk": "red"},
+    title="Sellers by health group (10 or more orders)",
+    labels={"group": "Health group", "count": "Number of sellers"},
+
+)
+
+CARD_STYLE = {
+    "backgroundColor": "white",
+    "border": "1px solid #ddd",
+    "borderRadius": "8px",
+    "padding": "16px",
+    "flex": "1",
+    "minWidth": "168px",
+
+}
+
+def kpi_card(title, value):
+    return html.Div([
+        html.P(title, style={"margin": "0", "color": "#666"}),
+        html.H2(value, style={"margin": "0"})
+    ], style=CARD_STYLE)
+
 app.layout = html.Div([
     html.H1("Olist Seller Success"),
-    html.P(f"Total sales: R$ {total_sales:,.0f}"),
-    html.P(f"Items shipped late: {late_share:.1f}%"),
-    html.P(f"Number of sellers: {number_of_sellers:,.0f}"),
-    html.P(f"Growth, Jan-Aug 2018 compared with Jan-Aug 2017: {year_growth:.0f}%"),
-    html.P(f"Sellers at risk: {at_risk_count}"),
+    #html.P(f"Total sales: R$ {total_sales:,.0f}"),
+    #html.P(f"Items shipped late: {late_share:.1f}%"),
+    #html.P(f"Number of sellers: {number_of_sellers:,.0f}"),
+    #html.P(f"Growth, Jan-Aug 2018 compared with Jan-Aug 2017: {year_growth:.0f}%"),
+    #html.P(f"Sellers at risk: {at_risk_count}"),
+    html.Div([
+    kpi_card("Total sales", f"R$ {total_sales:,.0f}"),
+    kpi_card("Growth, Jan-Aug 2018 vs 2017", f"{year_growth:.0f}%"),
+    kpi_card("Sellers at risk", f"{at_risk_count}"),
+    kpi_card("Items shipped late", f"{late_share:.1f}%"),
+    kpi_card("Number of sellers", f"{number_of_sellers:,.0f}")
+    ], style={"display": "flex", "gap": "16px", "flexWrap": "wrap"}),
+
     dcc.Graph(figure=fig_years),
+
+    dcc.Graph(figure=fig_groups),
 
     html.H2("Biggest sellers at risk"),
     dash_table.DataTable(at_risk.head(10).to_dict("records")),
@@ -185,7 +225,7 @@ app.layout = html.Div([
     dash_table.DataTable(top_sellers.to_dict("records"), id="top-table"),
 
  html.H2('Sellers who ship late most often'),
-    dash_table.DataTable(late_sellers.head(10).to_dict("records")),
+dash_table.DataTable(late_sellers.head(10).to_dict("records")),
    
     
     
@@ -201,7 +241,7 @@ app.layout = html.Div([
 
     dcc.Graph(figure=fig_month),
     
-    ])
+    ], style={"fontFamily": "Arial", "maxWidth": "1200px", "margin": "0 auto", "padding": "20px"})
 
 @app.callback(
     Output("top-table", "data"),
