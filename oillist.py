@@ -110,6 +110,22 @@ health["score"] = health["late_points"] * late_weight + health["review_points"] 
 
 print(health["score"].describe())
 
+def health_group(score):
+    if score < 70:
+        return "At risk"
+    elif score < 85:
+        return "Watch"
+    else:
+        return "Healthy"
+
+health["group"] = health["score"].apply(health_group)
+print(health["group"].value_counts())
+
+at_risk_count = (health["group"] == "At risk").sum()
+
+at_risk = health[health["group"] == "At risk"].sort_values("price", ascending= False)
+at_risk = at_risk[["seller_id", "seller_state", "price", "orders", "avg_review", "late_rate", "score"]].round(1)
+
 total_sales = items["price"].sum()
 number_of_sellers = len(sellers_sales)
 
@@ -153,8 +169,15 @@ app.layout = html.Div([
     html.P(f"Items shipped late: {late_share:.1f}%"),
     html.P(f"Number of sellers: {number_of_sellers:,.0f}"),
     html.P(f"Growth, Jan-Aug 2018 compared with Jan-Aug 2017: {year_growth:.0f}%"),
+    html.P(f"Sellers at risk: {at_risk_count}"),
     dcc.Graph(figure=fig_years),
+
+    html.H2("Biggest sellers at risk"),
+    dash_table.DataTable(at_risk.head(10).to_dict("records")),
+
     html.H2("Top 10 sellers"),
+
+    
 
    
 
